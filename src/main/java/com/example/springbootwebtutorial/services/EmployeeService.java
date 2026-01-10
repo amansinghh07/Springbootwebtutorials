@@ -2,6 +2,7 @@ package com.example.springbootwebtutorial.services;
 
 import com.example.springbootwebtutorial.dto.EmployeeDto;
 import com.example.springbootwebtutorial.entities.Employee;
+import com.example.springbootwebtutorial.exceptions.ResourceNotFoundExceptions;
 import com.example.springbootwebtutorial.repositories.EmployeeRepository;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Service;
@@ -10,6 +11,7 @@ import org.springframework.util.ReflectionUtils;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
@@ -22,9 +24,9 @@ public class EmployeeService {
         this.modelMapper = modelMapper;
     }
 
-    public EmployeeDto findById(Long id) {
-        Employee employee=employeeRepository.findById(id).orElse(null);
-       return modelMapper.map(employee, EmployeeDto.class);
+    public Optional<EmployeeDto> findById(Long id) {
+        return employeeRepository.findById(id)
+                .map(employee -> modelMapper.map(employee, EmployeeDto.class));
     }
 
     public List<EmployeeDto> findAll() {
@@ -56,20 +58,21 @@ public class EmployeeService {
         Employee savedEntity = employeeRepository.save(employee);
         return modelMapper.map(savedEntity, EmployeeDto.class);
     }
-
+    public boolean isExistsByEmployeeId(Long employeeId) {
+        boolean exists=employeeRepository.existsById(employeeId);
+        if(!exists) throw new ResourceNotFoundExceptions("Employee not found with id:-"+employeeId);
+        return true;
+    }
     public boolean deleteEmployeeById(Long id) {
-        Boolean existsEmp=employeeRepository.existsById(id);
-        if(existsEmp){
+        isExistsByEmployeeId(id);
             employeeRepository.deleteById(id);
             return true;
-        }else{
-            return false;
-        }
     }
 
     public EmployeeDto updatePartialEmployeeById(Map<String, Object> updates, Long employeeId) {
-        boolean exists = employeeRepository.existsById(employeeId);
-        if (!exists) return null;
+//        boolean exists = employeeRepository.existsById(employeeId);
+//        if (!exists) return null;
+        isExistsByEmployeeId(employeeId);
 
         Employee employee = employeeRepository.findById(employeeId).get();
 

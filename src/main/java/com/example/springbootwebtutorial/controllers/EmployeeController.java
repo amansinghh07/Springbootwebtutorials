@@ -2,6 +2,7 @@ package com.example.springbootwebtutorial.controllers;
 
 import com.example.springbootwebtutorial.dto.EmployeeDto;
 import com.example.springbootwebtutorial.entities.Employee;
+import com.example.springbootwebtutorial.exceptions.ResourceNotFoundExceptions;
 import com.example.springbootwebtutorial.repositories.EmployeeRepository;
 import com.example.springbootwebtutorial.services.EmployeeService;
 import jakarta.validation.Valid;
@@ -12,6 +13,8 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/employee")
@@ -25,11 +28,13 @@ public class EmployeeController {
     }
     @GetMapping("/{employeeId}")
     public ResponseEntity<EmployeeDto> getEmployeeById(@PathVariable("employeeId") Long Id){
-         EmployeeDto employeeDto=employeeService.findById(Id);
-         if(employeeDto==null){
+         Optional<EmployeeDto> employeeDto=employeeService.findById(Id);
+       /*  if(employeeDto==null){
              return ResponseEntity.notFound().build();
-         }
-         return ResponseEntity.ok(employeeDto);
+         }*/
+        return employeeDto.map(employeeDto1->ResponseEntity.ok(employeeDto1))
+                .orElseThrow(()->new ResourceNotFoundExceptions("Employee Not Found for id:-"+Id));
+
     }
     @GetMapping
     public ResponseEntity<List<EmployeeDto>> getAllEmployees(@RequestParam(required = false,name = "inputAge")Integer age,
